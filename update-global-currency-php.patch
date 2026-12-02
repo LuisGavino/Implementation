@@ -1,0 +1,372 @@
+From 89cb93e7a1255fb50291bb202fc806a215899210 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 19:23:00 +0000
+Subject: [PATCH] Update global currency from KSh to PHP
+
+---
+ app/Booking.php                               |  9 ++++++
+ app/Destinations.php                          | 11 +++++++-
+ app/Http/Resources/BookingResource.php        |  2 ++
+ app/Http/Resources/DestinationResource.php    |  2 ++
+ app/Services/DestinationService.php           |  7 ++---
+ app/Support/Currency.php                      | 28 +++++++++++++++++++
+ config/currency.php                           | 20 +++++++++++++
+ .../views/admin/bookings/index.blade.php      |  2 +-
+ resources/views/bookings/index.blade.php      |  4 +--
+ resources/views/bookings/show.blade.php       |  2 +-
+ resources/views/cart.blade.php                |  8 +++---
+ resources/views/checkout.blade.php            |  6 ++--
+ resources/views/desti/show.blade.php          |  2 +-
+ resources/views/stripe.blade.php              |  2 +-
+ resources/views/welcome.blade.php             |  5 ++--
+ resources/views/wishlist/index.blade.php      |  2 +-
+ 16 files changed, 90 insertions(+), 22 deletions(-)
+ create mode 100644 app/Support/Currency.php
+ create mode 100644 config/currency.php
+
+diff --git a/app/Booking.php b/app/Booking.php
+index bb6bd02..5eef58a 100644
+--- a/app/Booking.php
++++ b/app/Booking.php
+@@ -6,6 +6,7 @@ use Database\Factories\BookingFactory;
+ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use App\Support\Currency;
+ 
+ class Booking extends Model
+ {
+@@ -44,6 +45,14 @@ class Booking extends Model
+         return $this->belongsTo(Destinations::class, 'destination_id');
+     }
+ 
++    /**
++     * Total price formatted in the application currency, e.g. "₱7,500.00".
++     */
++    public function getFormattedTotalPriceAttribute(): string
++    {
++        return Currency::format($this->total_price);
++    }
++
+     public function scopePending($query)
+     {
+         return $query->where('status', 'pending');
+diff --git a/app/Destinations.php b/app/Destinations.php
+index 31880ff..10d7901 100644
+--- a/app/Destinations.php
++++ b/app/Destinations.php
+@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\SoftDeletes;
+ use Illuminate\Support\Facades\Storage;
++use App\Support\Currency;
+ 
+ class Destinations extends Model
+ {
+@@ -27,7 +28,15 @@ class Destinations extends Model
+      */
+     public function getPriceAttribute(): int
+     {
+-        return (int) preg_replace('/[^\d]/', '', $this->pricing ?? '0');
++        return Currency::numeric($this->pricing ?? '0');
++    }
++
++    /**
++     * Price formatted in the application currency, e.g. "₱2,500.00".
++     */
++    public function getFormattedPriceAttribute(): string
++    {
++        return Currency::format($this->price);
+     }
+ 
+     /**
+diff --git a/app/Http/Resources/BookingResource.php b/app/Http/Resources/BookingResource.php
+index ca5cd50..b3a2f5e 100644
+--- a/app/Http/Resources/BookingResource.php
++++ b/app/Http/Resources/BookingResource.php
+@@ -16,6 +16,8 @@ class BookingResource extends JsonResource
+             'travel_date' => $this->travel_date?->toDateString(),
+             'guests' => $this->guests,
+             'total_price' => $this->total_price,
++            'formatted_total_price' => $this->formatted_total_price,
++            'currency' => config('currency.code'),
+             'status' => $this->status,
+             'notes' => $this->notes,
+             'created_at' => $this->created_at->toIso8601String(),
+diff --git a/app/Http/Resources/DestinationResource.php b/app/Http/Resources/DestinationResource.php
+index ae2f430..05e4628 100644
+--- a/app/Http/Resources/DestinationResource.php
++++ b/app/Http/Resources/DestinationResource.php
+@@ -16,6 +16,8 @@ class DestinationResource extends JsonResource
+             'content' => $this->content,
+             'image' => $this->image ? asset('storage/'.$this->image) : null,
+             'pricing' => $this->pricing,
++            'formatted_price' => $this->formatted_price,
++            'currency' => config('currency.code'),
+             'published_at' => $this->published_at?->toIso8601String(),
+             'category' => new CategoryResource($this->whenLoaded('category')),
+             'tags' => TagResource::collection($this->whenLoaded('tags')),
+diff --git a/app/Services/DestinationService.php b/app/Services/DestinationService.php
+index 6ed1bee..31cf420 100644
+--- a/app/Services/DestinationService.php
++++ b/app/Services/DestinationService.php
+@@ -3,6 +3,7 @@
+ namespace App\Services;
+ 
+ use App\Destinations;
++use App\Support\Currency;
+ use Illuminate\Contracts\Pagination\Paginator;
+ use Illuminate\Database\Eloquent\Collection;
+ use Illuminate\Http\UploadedFile;
+@@ -84,13 +85,11 @@ class DestinationService
+     }
+ 
+     /**
+-     * Convert a pricing string such as "₱90000" into "₱90,000".
++     * Convert a pricing string such as "₱90000" into "₱90,000.00".
+      */
+     public function formatPricing(?string $pricing): string
+     {
+-        $numericPrice = (int) preg_replace('/[^\d]/', '', (string) $pricing);
+-
+-        return '₱'.number_format($numericPrice);
++        return Currency::format($pricing);
+     }
+ 
+     /**
+diff --git a/app/Support/Currency.php b/app/Support/Currency.php
+new file mode 100644
+index 0000000..2fa6f07
+--- /dev/null
++++ b/app/Support/Currency.php
+@@ -0,0 +1,28 @@
++<?php
++
++namespace App\Support;
++
++class Currency
++{
++    /**
++     * Format an amount with the configured currency symbol, e.g. 2500 -> "₱2,500.00".
++     * Accepts numbers, numeric strings ("2500.00") or symbol-prefixed strings such
++     * as "₱2500" (non-digits are ignored there, matching how destination pricing is stored).
++     */
++    public static function format(int|float|string|null $amount): string
++    {
++        if (is_string($amount) && ! is_numeric($amount)) {
++            $amount = static::numeric($amount);
++        }
++
++        return config('currency.symbol').number_format((float) $amount, (int) config('currency.decimals'));
++    }
++
++    /**
++     * Extract the numeric amount from a pricing string such as "₱90000".
++     */
++    public static function numeric(?string $pricing): int
++    {
++        return (int) preg_replace('/[^\d]/', '', (string) $pricing);
++    }
++}
+diff --git a/config/currency.php b/config/currency.php
+new file mode 100644
+index 0000000..75c1226
+--- /dev/null
++++ b/config/currency.php
+@@ -0,0 +1,20 @@
++<?php
++
++return [
++
++    /*
++    |--------------------------------------------------------------------------
++    | Application Currency
++    |--------------------------------------------------------------------------
++    |
++    | Single source of truth for the currency displayed across the app.
++    | Amounts stored in the database are never converted; this only controls
++    | how they are labelled and formatted. See App\Support\Currency.
++    |
++    */
++
++    'name' => env('APP_CURRENCY_NAME', 'Philippine Peso'),
++    'code' => env('APP_CURRENCY_CODE', 'PHP'),
++    'symbol' => env('APP_CURRENCY_SYMBOL', '₱'),
++    'decimals' => 2,
++];
+diff --git a/resources/views/admin/bookings/index.blade.php b/resources/views/admin/bookings/index.blade.php
+index 4af2e92..c63aff4 100644
+--- a/resources/views/admin/bookings/index.blade.php
++++ b/resources/views/admin/bookings/index.blade.php
+@@ -37,7 +37,7 @@
+                     <td>{{ $booking->destination->title ?? 'Unavailable' }}</td>
+                     <td>{{ $booking->travel_date->format('M j, Y') }}</td>
+                     <td>{{ $booking->guests }}</td>
+-                    <td>₱{{ number_format($booking->total_price, 2) }}</td>
++                    <td>{{ $booking->formatted_total_price }}</td>
+                     <td>
+                         <form action="{{ route('admin.bookings.update', $booking) }}" method="POST" class="d-flex gap-1">
+                             @csrf
+diff --git a/resources/views/bookings/index.blade.php b/resources/views/bookings/index.blade.php
+index 5f9a66a..318c232 100644
+--- a/resources/views/bookings/index.blade.php
++++ b/resources/views/bookings/index.blade.php
+@@ -36,7 +36,7 @@
+ 								<small class="text-muted">
+ 									{{ $booking->travel_date->format('M j, Y') }} &middot;
+ 									{{ $booking->guests }} {{ $booking->guests === 1 ? 'guest' : 'guests' }} &middot;
+-									₱{{ number_format($booking->total_price, 2) }}
++									{{ $booking->formatted_total_price }}
+ 								</small>
+ 							</div>
+ 							<div class="d-flex align-items-center gap-2">
+@@ -66,7 +66,7 @@
+ 									<option value="">Choose a destination</option>
+ 									@foreach ($destinations as $destination)
+ 										<option value="{{ $destination->id }}" @selected(old('destination_id') == $destination->id)>
+-											{{ $destination->title }} (₱{{ number_format($destination->price) }} / person)
++											{{ $destination->title }} ({{ $destination->formatted_price }} / person)
+ 										</option>
+ 									@endforeach
+ 								</select>
+diff --git a/resources/views/bookings/show.blade.php b/resources/views/bookings/show.blade.php
+index 33f8aae..f49fab8 100644
+--- a/resources/views/bookings/show.blade.php
++++ b/resources/views/bookings/show.blade.php
+@@ -37,7 +37,7 @@
+ 					<dd class="col-sm-9">{{ $booking->guests }}</dd>
+ 
+ 					<dt class="col-sm-3">Total price</dt>
+-					<dd class="col-sm-9">₱{{ number_format($booking->total_price, 2) }}</dd>
++					<dd class="col-sm-9">{{ $booking->formatted_total_price }}</dd>
+ 
+ 					<dt class="col-sm-3">Status</dt>
+ 					<dd class="col-sm-9"><span class="badge bg-secondary text-capitalize">{{ $booking->status }}</span></dd>
+diff --git a/resources/views/cart.blade.php b/resources/views/cart.blade.php
+index e7184d7..d30bf64 100644
+--- a/resources/views/cart.blade.php
++++ b/resources/views/cart.blade.php
+@@ -45,7 +45,7 @@
+ 								</div>
+ 							</div>
+ 						</div>
+-						<div class="tt-cart-col-price" data-label="Price">{{ $destinations->pricing }}</div>
++						<div class="tt-cart-col-price" data-label="Price">{{ $destinations->formatted_price }}</div>
+ 						<div class="tt-cart-col-qty" data-label="Quantity">
+ 							<div class="tt-qty-control">
+ 								<button class="tt-qty-btn" onclick="this.nextElementSibling.stepDown()"><i class="fas fa-minus"></i></button>
+@@ -53,7 +53,7 @@
+ 								<button class="tt-qty-btn" onclick="this.previousElementSibling.stepUp()"><i class="fas fa-plus"></i></button>
+ 							</div>
+ 						</div>
+-						<div class="tt-cart-col-total" data-label="Total">{{ $destinations->pricing }}</div>
++						<div class="tt-cart-col-total" data-label="Total">{{ $destinations->formatted_price }}</div>
+ 					</div>
+ 				</div>
+ 
+@@ -92,7 +92,7 @@
+ 
+ 					<div class="d-flex justify-content-between mb-2">
+ 						<span>Subtotal</span>
+-						<strong>{{ $destinations->pricing }}</strong>
++						<strong>{{ $destinations->formatted_price }}</strong>
+ 					</div>
+ 					<div class="d-flex justify-content-between mb-2">
+ 						<span>Taxes & Fees</span>
+@@ -101,7 +101,7 @@
+ 					<hr>
+ 					<div class="d-flex justify-content-between mb-4">
+ 						<strong class="fs-5">Total</strong>
+-						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->pricing }}</strong>
++						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->formatted_price }}</strong>
+ 					</div>
+ 
+ 					<a href="{{ route('checkout') }}" class="btn-tt-primary w-100 text-center">
+diff --git a/resources/views/checkout.blade.php b/resources/views/checkout.blade.php
+index bc74071..23a25f5 100644
+--- a/resources/views/checkout.blade.php
++++ b/resources/views/checkout.blade.php
+@@ -91,15 +91,15 @@
+ 
+ 					<div class="d-flex justify-content-between align-items-center py-3 border-bottom">
+ 						<span>{{ $destinations->title }}</span>
+-						<span>{{ $destinations->pricing }}</span>
++						<span>{{ $destinations->formatted_price }}</span>
+ 					</div>
+ 					<div class="d-flex justify-content-between align-items-center py-3 border-bottom">
+ 						<span>Subtotal</span>
+-						<span>{{ $destinations->pricing }}</span>
++						<span>{{ $destinations->formatted_price }}</span>
+ 					</div>
+ 					<div class="d-flex justify-content-between align-items-center py-3 mb-4">
+ 						<strong class="fs-5">Total</strong>
+-						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->pricing }}</strong>
++						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->formatted_price }}</strong>
+ 					</div>
+ 
+ 					<p class="text-muted small mb-3"><i class="fas fa-info-circle me-1"></i> Can't wait to start your vacation?</p>
+diff --git a/resources/views/desti/show.blade.php b/resources/views/desti/show.blade.php
+index 928106d..987d4f4 100644
+--- a/resources/views/desti/show.blade.php
++++ b/resources/views/desti/show.blade.php
+@@ -72,7 +72,7 @@
+ 				<div class="tt-sidebar-card mb-4" data-aos="fade-left">
+ 					<div class="text-center mb-4">
+ 						<div class="tt-price-label">Starting From</div>
+-					<div class="tt-price-amount">KSH {{ number_format($destinations->price) }}</div>
++					<div class="tt-price-amount">{{ $destinations->formatted_price }}</div>
+ 						<small class="text-muted">per person</small>
+ 					</div>
+ 					<div class="tt-info-list">
+diff --git a/resources/views/stripe.blade.php b/resources/views/stripe.blade.php
+index b54813a..70abb42 100644
+--- a/resources/views/stripe.blade.php
++++ b/resources/views/stripe.blade.php
+@@ -143,7 +143,7 @@
+               <div class="row">
+                 <div class="col-xs-12">
+                   <button class="btn btn-primary btn-lg btn-block" type="submit">Pay Now
+-                    ({{$destinations->pricing}})</button>
++                    ({{ $destinations->formatted_price }})</button>
+                 </div>
+               </div>
+ 
+diff --git a/resources/views/welcome.blade.php b/resources/views/welcome.blade.php
+index 33a5eb6..e596743 100644
+--- a/resources/views/welcome.blade.php
++++ b/resources/views/welcome.blade.php
+@@ -70,7 +70,7 @@
+ 						<div class="tt-hero-card-footer">
+ 							<div>
+ 								<div class="price-from">From</div>
+-								<div class="price-value">₱20,000</div>
++								<div class="price-value">{{ \App\Support\Currency::format(20000) }}</div>
+ 							</div>
+ 							<a href="{{ route('packages') }}" class="tt-hero-card-link">
+ 								View Details <i class="fas fa-arrow-right"></i>
+@@ -121,8 +121,7 @@
+ 						<div>
+ 							<div class="tt-dest-price-label">From</div>
+ 							<div class="tt-dest-price-value">
+-								@php $numericPrice = (int) preg_replace('/[^\d]/', '', $destination->pricing); @endphp
+-								₱{{ number_format($numericPrice) }}
++								{{ $destination->formatted_price }}
+ 							</div>
+ 						</div>
+ 						<a href="{{ route('desti.show', $destination->id) }}" class="tt-dest-card-link">
+diff --git a/resources/views/wishlist/index.blade.php b/resources/views/wishlist/index.blade.php
+index 5895234..40207c7 100644
+--- a/resources/views/wishlist/index.blade.php
++++ b/resources/views/wishlist/index.blade.php
+@@ -132,7 +132,7 @@
+                             <div class="wishlist-card-footer">
+                                 <div class="wishlist-price">
+                                     <span>Starting from</span>
+-                                    <strong>${{ number_format((float) $destination->pricing, 2) }}</strong>
++                                    <strong>{{ $destination->formatted_price }}</strong>
+                                 </div>
+ 
+                                 <form
+-- 
+2.43.0
+
