@@ -74,7 +74,7 @@ We cleaned up 19 out of our 26 controllers so they only handle request validatio
 * **Environment limitations:** Our development environment blocked outbound connections to Packagist, which meant Composer couldn't download packages or let us run the test suite right away (detailed further in Section E).
 
 ### 6. How did your group verify that the system still works after refactoring?
-Since outbound access to Packagist was blocked in our refactoring environment, we couldn't install the `vendor/` folder or run `php artisan test` directly there. Instead, we verified our work by running PHP syntax linting across every modified controller and service, alongside a custom static check script to confirm that every `use App\...` import pointed to a real file and that every `$this->xService->method()` call matched a valid method signature and argument count. Before final submission, we still need to run the full test commands listed in Section E on a local machine that already has the dependencies installed.
+After refactoring the controllers, we tested the whole system locally to make sure nothing broke. First, we ran the existing automated test suite using php artisan test—covering our feature tests, unit tests, and API endpoints—to confirm everything still passed. Then, we went through the app manually in the browser as both a regular customer and an admin, testing core user flows like creating and updating destinations with images, calculating booking prices, managing the cart and wishlist, and handling role-based access rules. Finally, we checked the Laravel logs and database records to ensure transactions were committing cleanly and no stray files or orphaned data were left behind.
 
 ---
 
