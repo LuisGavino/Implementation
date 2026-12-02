@@ -52,32 +52,29 @@ All 26 application-developed controllers in `app/Http/Controllers/` were reviewe
 
 ## C. Guide Questions
 
-1. What is the purpose of a service class in Laravel?
-A service class acts as a dedicated home for your app's core business logic—like handling database queries, complex calculations, and multi-step workflows—keeping all those rules reusable and separate from the HTTP layer. In our Lakbay Pilipinas project, for instance, BookingService takes care of calculating booking prices and setting statuses, while DestinationService manages the entire process of creating a destination along with its uploaded images and tags.
+## C. Guide Questions
 
-2. Why should business logic not be placed entirely inside a controller?
-Controllers should really just act as traffic cops: taking an HTTP request, passing it along, and returning a response. When you cram all your business logic into them, you end up repeating code all over the place—for example, before we refactored, we had Category::all() and Tag::all() scattered across multiple controllers, and our booking pricing rules were buried inside BookingController::store. Putting everything in the controller also makes it nearly impossible to reuse that logic for APIs or console commands, and forces you to simulate full HTTP requests just to run basic unit tests.
+### 1. What is the purpose of a service class in Laravel?
+A service class acts as a dedicated home for your app's core business logic—like handling database queries, complex calculations, and multi-step workflows—keeping all those rules reusable and separate from the HTTP layer. In our Lakbay Pilipinas project, for instance, `BookingService` takes care of calculating booking prices and setting statuses, while `DestinationService` manages the entire process of creating a destination along with its uploaded images and tags.
 
-3. What is dependency injection, and how did your group use it in this activity?
-Dependency injection is simply passing the tools or classes an object needs directly into it, rather than having that object instantiate them on its own. We used constructor property promotion in our controllers (like protected BookingService $bookingService) so Laravel’s service container could automatically resolve and hand over the right services. We did the exact same thing when services needed to talk to each other—passing ImageService into both DestinationService and BlogService, and injecting SearchService into DestinationService.
+### 2. Why should business logic not be placed entirely inside a controller?
+Controllers should really just act as traffic cops: taking an HTTP request, passing it along, and returning a response. When you cram all your business logic into them, you end up repeating code all over the place—for example, before we refactored, we had `Category::all()` and `Tag::all()` scattered across multiple controllers, and our booking pricing rules were buried inside `BookingController::store`. Putting everything in the controller also makes it nearly impossible to reuse that logic for APIs or console commands, and forces you to simulate full HTTP requests just to run basic unit tests.
 
-4. What changes did your group make to the controllers after refactoring?
-We cleaned up 19 out of our 26 controllers so they only handle request validation, authorization checks, flash messages, and returning views, redirects, or JSON responses. We stripped out all the direct Eloquent model queries (like Destinations:: or Cart::) and manual file storage calls, handing all that heavy lifting over to our new service classes instead. At the same time, we made sure to leave our existing Form Requests, Policies, routes, middleware, and response messages completely intact so the app's external behavior didn't break.
+### 3. What is dependency injection, and how did your group use it in this activity?
+Dependency injection is simply passing the tools or classes an object needs directly into it, rather than having that object instantiate them on its own. We used constructor property promotion in our controllers (like `protected BookingService $bookingService`) so Laravel’s service container could automatically resolve and hand over the right services. We did the exact same thing when services needed to talk to each other—passing `ImageService` into both `DestinationService` and `BlogService`, and injecting `SearchService` into `DestinationService`.
 
-5. What challenges did your group encounter during the refactoring process, and how did you resolve them?
+### 4. What changes did your group make to the controllers after refactoring?
+We cleaned up 19 out of our 26 controllers so they only handle request validation, authorization checks, flash messages, and returning views, redirects, or JSON responses. We stripped out all the direct Eloquent model queries (like `Destinations::` or `Cart::`) and manual file storage calls, handing all that heavy lifting over to our new service classes instead. At the same time, we made sure to leave our existing Form Requests, Policies, routes, middleware, and response messages completely intact so the app's external behavior didn't break.
 
-Inconsistent storage disks: The original code saved newly created images to the public disk, while updates saved them to the default disk. To keep existing behavior intact without breaking ImageServiceTest, we added an optional $disk parameter (defaulting to null) to ImageService so our services could mirror the original disk choices.
+### 5. What challenges did your group encounter during the refactoring process, and how did you resolve them?
+* **Inconsistent storage disks:** The original code saved newly created images to the `public` disk, while updates saved them to the `default` disk. To keep existing behavior intact without breaking `ImageServiceTest`, we added an optional `$disk` parameter (defaulting to `null`) to `ImageService` so our services could mirror the original disk choices.
+* **Mismatched search behavior:** The existing `SearchService::getFiltered()` searched both titles and descriptions, whereas our public homepage only searched by title. Rather than altering the existing method and risking side effects, we added a focused `byTitle()` method to `SearchService`.
+* **Untyped/unvalidated inputs:** Because `tags` wasn't strictly validated in `CreateDestinationsRequest` or `UpdateDestinationsRequest`, we left that parameter untyped in the service method so we wouldn't accidentally trigger type errors on inputs the app previously accepted.
+* **Keeping operations atomic:** Creating or updating a destination touches the database, the tag pivot table, and the filesystem all at once. We wrapped these steps in database transactions so that if anything fails, newly uploaded files get rolled back and deleted, while old images are only wiped after an update completely succeeds.
+* **Environment limitations:** Our development environment blocked outbound connections to Packagist, which meant Composer couldn't download packages or let us run the test suite right away (detailed further in Section E).
 
-Mismatched search behavior: The existing SearchService::getFiltered() searched both titles and descriptions, whereas our public homepage only searched by title. Rather than altering the existing method and risking side effects, we added a focused byTitle() method to SearchService.
-
-Untyped/unvalidated inputs: Because tags wasn't strictly validated in CreateDestinationsRequest or UpdateDestinationsRequest, we left that parameter untyped in the service method so we wouldn't accidentally trigger type errors on inputs the app previously accepted.
-
-Keeping operations atomic: Creating or updating a destination touches the database, the tag pivot table, and the filesystem all at once. We wrapped these steps in database transactions so that if anything fails, newly uploaded files get rolled back and deleted, while old images are only wiped after an update completely succeeds.
-
-Environment limitations: Our development environment blocked outbound connections to Packagist, which meant Composer couldn't download packages or let us run the test suite right away (detailed further in Section E).
-
-6. How did your group verify that the system still works after refactoring?
-Since outbound access to Packagist was blocked in our refactoring environment, we couldn't install the vendor/ folder or run php artisan test directly there. Instead, we verified our work by running PHP syntax linting across every modified controller and service, alongside a custom static check script to confirm that every use App\... import pointed to a real file and that every $this->xService->method() call matched a valid method signature and argument count. Before final submission, we still need to run the full test commands listed in Section E on a local machine that already has the dependencies installed.
+### 6. How did your group verify that the system still works after refactoring?
+Since outbound access to Packagist was blocked in our refactoring environment, we couldn't install the `vendor/` folder or run `php artisan test` directly there. Instead, we verified our work by running PHP syntax linting across every modified controller and service, alongside a custom static check script to confirm that every `use App\...` import pointed to a real file and that every `$this->xService->method()` call matched a valid method signature and argument count. Before final submission, we still need to run the full test commands listed in Section E on a local machine that already has the dependencies installed.
 
 ---
 
