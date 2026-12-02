@@ -6,6 +6,7 @@ use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Support\Currency;
 
 class Booking extends Model
 {
@@ -42,6 +43,14 @@ class Booking extends Model
     public function destination(): BelongsTo
     {
         return $this->belongsTo(Destinations::class, 'destination_id');
+    }
+
+    /**
+     * Total price formatted in the application currency, e.g. "₱7,500.00".
+     */
+    public function getFormattedTotalPriceAttribute(): string
+    {
+        return Currency::format($this->total_price);
     }
 
     public function scopePending($query)

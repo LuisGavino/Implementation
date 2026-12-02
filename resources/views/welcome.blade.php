@@ -70,7 +70,7 @@
 						<div class="tt-hero-card-footer">
 							<div>
 								<div class="price-from">From</div>
-								<div class="price-value">₱20,000</div>
+								<div class="price-value">{{ \App\Support\Currency::format(20000) }}</div>
 							</div>
 							<a href="{{ route('packages') }}" class="tt-hero-card-link">
 								View Details <i class="fas fa-arrow-right"></i>
@@ -121,8 +121,7 @@
 						<div>
 							<div class="tt-dest-price-label">From</div>
 							<div class="tt-dest-price-value">
-								@php $numericPrice = (int) preg_replace('/[^\d]/', '', $destination->pricing); @endphp
-								₱{{ number_format($numericPrice) }}
+								{{ $destination->formatted_price }}
 							</div>
 						</div>
 						<a href="{{ route('desti.show', $destination->id) }}" class="tt-dest-card-link">

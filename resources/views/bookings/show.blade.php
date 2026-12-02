@@ -37,7 +37,7 @@
 					<dd class="col-sm-9">{{ $booking->guests }}</dd>
 
 					<dt class="col-sm-3">Total price</dt>
-					<dd class="col-sm-9">₱{{ number_format($booking->total_price, 2) }}</dd>
+					<dd class="col-sm-9">{{ $booking->formatted_total_price }}</dd>
 
 					<dt class="col-sm-3">Status</dt>
 					<dd class="col-sm-9"><span class="badge bg-secondary text-capitalize">{{ $booking->status }}</span></dd>

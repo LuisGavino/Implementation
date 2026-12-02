@@ -16,6 +16,8 @@ class BookingResource extends JsonResource
             'travel_date' => $this->travel_date?->toDateString(),
             'guests' => $this->guests,
             'total_price' => $this->total_price,
+            'formatted_total_price' => $this->formatted_total_price,
+            'currency' => config('currency.code'),
             'status' => $this->status,
             'notes' => $this->notes,
             'created_at' => $this->created_at->toIso8601String(),

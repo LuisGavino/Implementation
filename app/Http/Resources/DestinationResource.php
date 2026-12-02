@@ -16,6 +16,8 @@ class DestinationResource extends JsonResource
             'content' => $this->content,
             'image' => $this->image ? asset('storage/'.$this->image) : null,
             'pricing' => $this->pricing,
+            'formatted_price' => $this->formatted_price,
+            'currency' => config('currency.code'),
             'published_at' => $this->published_at?->toIso8601String(),
             'category' => new CategoryResource($this->whenLoaded('category')),
             'tags' => TagResource::collection($this->whenLoaded('tags')),

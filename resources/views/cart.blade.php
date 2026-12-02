@@ -45,7 +45,7 @@
 								</div>
 							</div>
 						</div>
-						<div class="tt-cart-col-price" data-label="Price">{{ $destinations->pricing }}</div>
+						<div class="tt-cart-col-price" data-label="Price">{{ $destinations->formatted_price }}</div>
 						<div class="tt-cart-col-qty" data-label="Quantity">
 							<div class="tt-qty-control">
 								<button class="tt-qty-btn" onclick="this.nextElementSibling.stepDown()"><i class="fas fa-minus"></i></button>
@@ -53,7 +53,7 @@
 								<button class="tt-qty-btn" onclick="this.previousElementSibling.stepUp()"><i class="fas fa-plus"></i></button>
 							</div>
 						</div>
-						<div class="tt-cart-col-total" data-label="Total">{{ $destinations->pricing }}</div>
+						<div class="tt-cart-col-total" data-label="Total">{{ $destinations->formatted_price }}</div>
 					</div>
 				</div>
 
@@ -92,7 +92,7 @@
 
 					<div class="d-flex justify-content-between mb-2">
 						<span>Subtotal</span>
-						<strong>{{ $destinations->pricing }}</strong>
+						<strong>{{ $destinations->formatted_price }}</strong>
 					</div>
 					<div class="d-flex justify-content-between mb-2">
 						<span>Taxes & Fees</span>
@@ -101,7 +101,7 @@
 					<hr>
 					<div class="d-flex justify-content-between mb-4">
 						<strong class="fs-5">Total</strong>
-						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->pricing }}</strong>
+						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->formatted_price }}</strong>
 					</div>
 
 					<a href="{{ route('checkout') }}" class="btn-tt-primary w-100 text-center">

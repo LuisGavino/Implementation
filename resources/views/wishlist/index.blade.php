@@ -132,7 +132,7 @@
                             <div class="wishlist-card-footer">
                                 <div class="wishlist-price">
                                     <span>Starting from</span>
-                                    <strong>${{ number_format((float) $destination->pricing, 2) }}</strong>
+                                    <strong>{{ $destination->formatted_price }}</strong>
                                 </div>
 
                                 <form

@@ -72,7 +72,7 @@
 				<div class="tt-sidebar-card mb-4" data-aos="fade-left">
 					<div class="text-center mb-4">
 						<div class="tt-price-label">Starting From</div>
-					<div class="tt-price-amount">KSH {{ number_format($destinations->price) }}</div>
+					<div class="tt-price-amount">{{ $destinations->formatted_price }}</div>
 						<small class="text-muted">per person</small>
 					</div>
 					<div class="tt-info-list">

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use App\Support\Currency;
 
 class Destinations extends Model
 {
@@ -27,7 +28,15 @@ class Destinations extends Model
      */
     public function getPriceAttribute(): int
     {
-        return (int) preg_replace('/[^\d]/', '', $this->pricing ?? '0');
+        return Currency::numeric($this->pricing ?? '0');
+    }
+
+    /**
+     * Price formatted in the application currency, e.g. "₱2,500.00".
+     */
+    public function getFormattedPriceAttribute(): string
+    {
+        return Currency::format($this->price);
     }
 
     /**

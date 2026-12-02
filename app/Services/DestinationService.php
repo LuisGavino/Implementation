@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Destinations;
+use App\Support\Currency;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -84,13 +85,11 @@ class DestinationService
     }
 
     /**
-     * Convert a pricing string such as "₱90000" into "₱90,000".
+     * Convert a pricing string such as "₱90000" into "₱90,000.00".
      */
     public function formatPricing(?string $pricing): string
     {
-        $numericPrice = (int) preg_replace('/[^\d]/', '', (string) $pricing);
-
-        return '₱'.number_format($numericPrice);
+        return Currency::format($pricing);
     }
 
     /**

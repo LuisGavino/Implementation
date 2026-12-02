@@ -91,15 +91,15 @@
 
 					<div class="d-flex justify-content-between align-items-center py-3 border-bottom">
 						<span>{{ $destinations->title }}</span>
-						<span>{{ $destinations->pricing }}</span>
+						<span>{{ $destinations->formatted_price }}</span>
 					</div>
 					<div class="d-flex justify-content-between align-items-center py-3 border-bottom">
 						<span>Subtotal</span>
-						<span>{{ $destinations->pricing }}</span>
+						<span>{{ $destinations->formatted_price }}</span>
 					</div>
 					<div class="d-flex justify-content-between align-items-center py-3 mb-4">
 						<strong class="fs-5">Total</strong>
-						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->pricing }}</strong>
+						<strong class="fs-5" style="color:var(--tt-primary);">{{ $destinations->formatted_price }}</strong>
 					</div>
 
 					<p class="text-muted small mb-3"><i class="fas fa-info-circle me-1"></i> Can't wait to start your vacation?</p>

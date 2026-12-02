@@ -37,7 +37,7 @@
                     <td>{{ $booking->destination->title ?? 'Unavailable' }}</td>
                     <td>{{ $booking->travel_date->format('M j, Y') }}</td>
                     <td>{{ $booking->guests }}</td>
-                    <td>₱{{ number_format($booking->total_price, 2) }}</td>
+                    <td>{{ $booking->formatted_total_price }}</td>
                     <td>
                         <form action="{{ route('admin.bookings.update', $booking) }}" method="POST" class="d-flex gap-1">
                             @csrf

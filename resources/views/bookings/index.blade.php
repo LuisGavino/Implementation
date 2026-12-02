@@ -36,7 +36,7 @@
 								<small class="text-muted">
 									{{ $booking->travel_date->format('M j, Y') }} &middot;
 									{{ $booking->guests }} {{ $booking->guests === 1 ? 'guest' : 'guests' }} &middot;
-									₱{{ number_format($booking->total_price, 2) }}
+									{{ $booking->formatted_total_price }}
 								</small>
 							</div>
 							<div class="d-flex align-items-center gap-2">
@@ -66,7 +66,7 @@
 									<option value="">Choose a destination</option>
 									@foreach ($destinations as $destination)
 										<option value="{{ $destination->id }}" @selected(old('destination_id') == $destination->id)>
-											{{ $destination->title }} (₱{{ number_format($destination->price) }} / person)
+											{{ $destination->title }} ({{ $destination->formatted_price }} / person)
 										</option>
 									@endforeach
 								</select>
