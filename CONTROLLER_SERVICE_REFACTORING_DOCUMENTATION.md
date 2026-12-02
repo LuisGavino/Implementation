@@ -3,9 +3,9 @@
 ## A. Group Information
 
 - **Group Number:**
-- **Group Members:**
+- **Group Members: Antonio Luis M. Gavino**
 - **System Name:** Lakbay Pilipinas
-- **Section:**
+- **Section: BSICT - 3B**
 
 ---
 
