@@ -60,7 +60,7 @@ class DestinationTest extends TestCase
             'title' => 'Test Destination',
             'description' => 'Test description',
             'content' => 'Test content for destination',
-            'image' => UploadedFile::fake()->image('destination.jpg'),
+            'image' => UploadedFile::fake()->create('destination.jpg', 100, 'image/jpeg'),
             'pricing' => '$500',
             'category' => $category->id,
             'tags' => [$tag->id],
@@ -141,7 +141,7 @@ class DestinationTest extends TestCase
             'title' => 'Test Destination',
             'description' => 'Test description',
             'content' => 'Test content',
-            'image' => UploadedFile::fake()->image('destination.jpg'),
+            'image' => UploadedFile::fake()->create('destination.jpg', 100, 'image/jpeg'),
             'pricing' => '$300',
             'category' => $category->id,
         ]);
@@ -157,7 +157,7 @@ class DestinationTest extends TestCase
         $response = $this->actingAs($admin)->post('/destinations', [
             'description' => 'Test description',
             'content' => 'Test content',
-            'image' => UploadedFile::fake()->image('destination.jpg'),
+            'image' => UploadedFile::fake()->create('destination.jpg', 100, 'image/jpeg'),
             'pricing' => '$400',
             'category' => $category->id,
         ]);
