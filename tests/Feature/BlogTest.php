@@ -58,7 +58,7 @@ class BlogTest extends TestCase
             'title' => 'Test Blog Post',
             'description' => 'Test description',
             'content' => 'Test content for blog post',
-            'image' => UploadedFile::fake()->image('blog.jpg'),
+            'image' => UploadedFile::fake()->create('blog.jpg', 100, 'image/jpeg'),
             'category' => $category->id,
             'published_at' => now(),
         ]);
@@ -97,7 +97,7 @@ class BlogTest extends TestCase
             'title' => 'Test Blog Post',
             'description' => 'Test description',
             'content' => 'Test content',
-            'image' => UploadedFile::fake()->image('blog.jpg'),
+            'image' => UploadedFile::fake()->create('blog.jpg', 100, 'image/jpeg'),
             'category' => $category->id,
         ]);
 
@@ -112,7 +112,7 @@ class BlogTest extends TestCase
         $response = $this->actingAs($admin)->post('/blog', [
             'description' => 'Test description',
             'content' => 'Test content',
-            'image' => UploadedFile::fake()->image('blog.jpg'),
+            'image' => UploadedFile::fake()->create('blog.jpg', 100, 'image/jpeg'),
             'category' => $category->id,
         ]);
 

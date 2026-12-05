@@ -1,0 +1,145 @@
+diff --git a/Dockerfile b/Dockerfile
+index d76c7b4..196102f 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -35,7 +35,7 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+ WORKDIR /var/www/html
+ 
+ # Copy composer files first for better caching
+-COPY composer.json composer.lock ./
++COPY composer.json composer.lock* ./
+ 
+ # Install PHP dependencies
+ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
+diff --git a/config/database.php b/config/database.php
+index b42d9b3..1552f9b 100644
+--- a/config/database.php
++++ b/config/database.php
+@@ -59,7 +59,7 @@ return [
+             'strict' => true,
+             'engine' => null,
+             'options' => extension_loaded('pdo_mysql') ? array_filter([
+-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
++                (PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_SSL_CA : \PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+             ]) : [],
+         ],
+ 
+diff --git a/tests/Feature/BlogTest.php b/tests/Feature/BlogTest.php
+index ff5816a..620c876 100644
+--- a/tests/Feature/BlogTest.php
++++ b/tests/Feature/BlogTest.php
+@@ -58,7 +58,7 @@ class BlogTest extends TestCase
+             'title' => 'Test Blog Post',
+             'description' => 'Test description',
+             'content' => 'Test content for blog post',
+-            'image' => UploadedFile::fake()->image('blog.jpg'),
++            'image' => UploadedFile::fake()->create('blog.jpg', 100, 'image/jpeg'),
+             'category' => $category->id,
+             'published_at' => now(),
+         ]);
+@@ -97,7 +97,7 @@ class BlogTest extends TestCase
+             'title' => 'Test Blog Post',
+             'description' => 'Test description',
+             'content' => 'Test content',
+-            'image' => UploadedFile::fake()->image('blog.jpg'),
++            'image' => UploadedFile::fake()->create('blog.jpg', 100, 'image/jpeg'),
+             'category' => $category->id,
+         ]);
+ 
+@@ -112,7 +112,7 @@ class BlogTest extends TestCase
+         $response = $this->actingAs($admin)->post('/blog', [
+             'description' => 'Test description',
+             'content' => 'Test content',
+-            'image' => UploadedFile::fake()->image('blog.jpg'),
++            'image' => UploadedFile::fake()->create('blog.jpg', 100, 'image/jpeg'),
+             'category' => $category->id,
+         ]);
+ 
+diff --git a/tests/Feature/DestinationTest.php b/tests/Feature/DestinationTest.php
+index 2af2b6f..6ae1f59 100644
+--- a/tests/Feature/DestinationTest.php
++++ b/tests/Feature/DestinationTest.php
+@@ -60,7 +60,7 @@ class DestinationTest extends TestCase
+             'title' => 'Test Destination',
+             'description' => 'Test description',
+             'content' => 'Test content for destination',
+-            'image' => UploadedFile::fake()->image('destination.jpg'),
++            'image' => UploadedFile::fake()->create('destination.jpg', 100, 'image/jpeg'),
+             'pricing' => '$500',
+             'category' => $category->id,
+             'tags' => [$tag->id],
+@@ -141,7 +141,7 @@ class DestinationTest extends TestCase
+             'title' => 'Test Destination',
+             'description' => 'Test description',
+             'content' => 'Test content',
+-            'image' => UploadedFile::fake()->image('destination.jpg'),
++            'image' => UploadedFile::fake()->create('destination.jpg', 100, 'image/jpeg'),
+             'pricing' => '$300',
+             'category' => $category->id,
+         ]);
+@@ -157,7 +157,7 @@ class DestinationTest extends TestCase
+         $response = $this->actingAs($admin)->post('/destinations', [
+             'description' => 'Test description',
+             'content' => 'Test content',
+-            'image' => UploadedFile::fake()->image('destination.jpg'),
++            'image' => UploadedFile::fake()->create('destination.jpg', 100, 'image/jpeg'),
+             'pricing' => '$400',
+             'category' => $category->id,
+         ]);
+diff --git a/tests/Feature/RbacTest.php b/tests/Feature/RbacTest.php
+index 2633f12..8af465b 100644
+--- a/tests/Feature/RbacTest.php
++++ b/tests/Feature/RbacTest.php
+@@ -262,7 +262,7 @@ class RbacTest extends TestCase
+ 
+         $this->actingAs($customer)->post('/destinations', [
+             'title' => 'Hacked', 'description' => 'x', 'content' => 'x',
+-            'image' => UploadedFile::fake()->image('a.jpg'), 'pricing' => '1',
++            'image' => UploadedFile::fake()->create('a.jpg', 100, 'image/jpeg'), 'pricing' => '1',
+             'category' => $category->id,
+         ])->assertForbidden();
+         $this->assertDatabaseMissing('destinations', ['title' => 'Hacked']);
+diff --git a/tests/Unit/Services/ImageServiceTest.php b/tests/Unit/Services/ImageServiceTest.php
+index cd160a3..1e240ef 100644
+--- a/tests/Unit/Services/ImageServiceTest.php
++++ b/tests/Unit/Services/ImageServiceTest.php
+@@ -20,7 +20,7 @@ class ImageServiceTest extends TestCase
+ 
+     public function test_upload_stores_file_and_returns_path(): void
+     {
+-        $file = UploadedFile::fake()->image('test.jpg');
++        $file = UploadedFile::fake()->create('test.jpg', 100, 'image/jpeg');
+ 
+         $path = $this->imageService->upload($file, 'destinations');
+ 
+@@ -30,7 +30,7 @@ class ImageServiceTest extends TestCase
+ 
+     public function test_delete_removes_existing_file(): void
+     {
+-        $file = UploadedFile::fake()->image('test.jpg');
++        $file = UploadedFile::fake()->create('test.jpg', 100, 'image/jpeg');
+         $path = $file->store('destinations');
+ 
+         $result = $this->imageService->delete($path);
+@@ -55,10 +55,10 @@ class ImageServiceTest extends TestCase
+ 
+     public function test_replace_deletes_old_and_uploads_new(): void
+     {
+-        $oldFile = UploadedFile::fake()->image('old.jpg');
++        $oldFile = UploadedFile::fake()->create('old.jpg', 100, 'image/jpeg');
+         $oldPath = $oldFile->store('destinations');
+ 
+-        $newFile = UploadedFile::fake()->image('new.jpg');
++        $newFile = UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg');
+         $newPath = $this->imageService->replace($newFile, 'destinations', $oldPath);
+ 
+         Storage::disk('local')->assertMissing($oldPath);
+@@ -67,7 +67,7 @@ class ImageServiceTest extends TestCase
+ 
+     public function test_get_url_returns_url_for_existing_file(): void
+     {
+-        $file = UploadedFile::fake()->image('test.jpg');
++        $file = UploadedFile::fake()->create('test.jpg', 100, 'image/jpeg');
+         $path = $file->store('destinations');
+ 
+         $url = $this->imageService->getUrl($path);

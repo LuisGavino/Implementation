@@ -20,7 +20,7 @@ class ImageServiceTest extends TestCase
 
     public function test_upload_stores_file_and_returns_path(): void
     {
-        $file = UploadedFile::fake()->image('test.jpg');
+        $file = UploadedFile::fake()->create('test.jpg', 100, 'image/jpeg');
 
         $path = $this->imageService->upload($file, 'destinations');
 
@@ -30,7 +30,7 @@ class ImageServiceTest extends TestCase
 
     public function test_delete_removes_existing_file(): void
     {
-        $file = UploadedFile::fake()->image('test.jpg');
+        $file = UploadedFile::fake()->create('test.jpg', 100, 'image/jpeg');
         $path = $file->store('destinations');
 
         $result = $this->imageService->delete($path);
@@ -55,10 +55,10 @@ class ImageServiceTest extends TestCase
 
     public function test_replace_deletes_old_and_uploads_new(): void
     {
-        $oldFile = UploadedFile::fake()->image('old.jpg');
+        $oldFile = UploadedFile::fake()->create('old.jpg', 100, 'image/jpeg');
         $oldPath = $oldFile->store('destinations');
 
-        $newFile = UploadedFile::fake()->image('new.jpg');
+        $newFile = UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg');
         $newPath = $this->imageService->replace($newFile, 'destinations', $oldPath);
 
         Storage::disk('local')->assertMissing($oldPath);
@@ -67,7 +67,7 @@ class ImageServiceTest extends TestCase
 
     public function test_get_url_returns_url_for_existing_file(): void
     {
-        $file = UploadedFile::fake()->image('test.jpg');
+        $file = UploadedFile::fake()->create('test.jpg', 100, 'image/jpeg');
         $path = $file->store('destinations');
 
         $url = $this->imageService->getUrl($path);

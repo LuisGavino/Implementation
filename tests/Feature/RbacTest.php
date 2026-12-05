@@ -262,7 +262,7 @@ class RbacTest extends TestCase
 
         $this->actingAs($customer)->post('/destinations', [
             'title' => 'Hacked', 'description' => 'x', 'content' => 'x',
-            'image' => UploadedFile::fake()->image('a.jpg'), 'pricing' => '1',
+            'image' => UploadedFile::fake()->create('a.jpg', 100, 'image/jpeg'), 'pricing' => '1',
             'category' => $category->id,
         ])->assertForbidden();
         $this->assertDatabaseMissing('destinations', ['title' => 'Hacked']);
