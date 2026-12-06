@@ -12,9 +12,7 @@
             <directory suffix="Test.php">./tests/Feature</directory>
         </testsuite>
     </testsuites>
-    <!-- Laravel 11's bundled vendor/laravel/framework/config/database.php still uses
-         PDO::MYSQL_ATTR_SSL_CA, deprecated in PHP 8.5. Only report deprecations from ./app. -->
-    <source restrictDeprecations="true" ignoreSuppressedPhpDeprecations="true">
+    <source>
         <include>
             <directory suffix=".php">./app</directory>
         </include>
