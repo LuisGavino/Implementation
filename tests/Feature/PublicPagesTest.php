@@ -59,6 +59,11 @@ class PublicPagesTest extends TestCase
             ->assertSee('Checkout complete. No payment was taken.');
     }
 
+    public function test_old_card_page_redirects_to_checkout(): void
+    {
+        $this->get('/stripe')->assertRedirect('/checkout');
+    }
+
     public function test_checkout_page_can_be_rendered(): void
     {
         // Checkout page requires a destination in database

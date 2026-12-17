@@ -47,7 +47,8 @@ Route::post('/checkout/complete', [CheckoutController::class, 'complete'])->name
 Route::post('/contact', [ContactUsController::class, 'ContactUs'])
     ->name('contact.store');
 
-Route::get('/stripe', [WelcomeController::class, 'stripe'])->name('stripe');
+// The card form is switched off: old links and bookmarks go to checkout.
+Route::redirect('/stripe', '/checkout')->name('stripe');
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])
     ->name('sitemap');
