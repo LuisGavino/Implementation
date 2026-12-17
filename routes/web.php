@@ -121,6 +121,9 @@ Route::middleware(['auth', 'role:customer,admin'])->group(function () {
     // Cart item removal (previously open to anonymous visitors)
     Route::delete('/cart/{id}/remove', [CartController::class, 'removeItem'])
         ->name('cart.remove');
+
+    Route::match(['post', 'delete'], '/cart/clear', [CartController::class, 'clearCart'])
+        ->name('cart.clear');
 });
 
 /*
