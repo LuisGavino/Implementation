@@ -42,6 +42,7 @@ Route::get('/Bali', [WelcomeController::class, 'Bali'])->name('Bali');
 Route::get('/cart', [WelcomeController::class, 'cart'])->name('cart');
 Route::get('/checkout', [WelcomeController::class, 'checkout'])->name('checkout');
 Route::get('/Checkout', [CheckoutController::class, 'checkout'])->name('checkout.store');
+Route::post('/checkout/complete', [CheckoutController::class, 'complete'])->name('checkout.complete');
 
 Route::post('/contact', [ContactUsController::class, 'ContactUs'])
     ->name('contact.store');

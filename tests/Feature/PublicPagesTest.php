@@ -45,6 +45,20 @@ class PublicPagesTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_checkout_completes_without_payment_details(): void
+    {
+        Destinations::factory()->create();
+
+        $this->get('/checkout')
+            ->assertSee(route('checkout.complete'))
+            ->assertDontSee(route('stripe'));
+
+        $this->followingRedirects()
+            ->post(route('checkout.complete'))
+            ->assertOk()
+            ->assertSee('Checkout complete. No payment was taken.');
+    }
+
     public function test_checkout_page_can_be_rendered(): void
     {
         // Checkout page requires a destination in database

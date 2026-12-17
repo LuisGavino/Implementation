@@ -6,6 +6,10 @@
 @section('page')
 @include('partials.navbar')
 
+@if(session('success'))
+    <div class="alert alert-success text-center rounded-0 mb-0" role="alert">{{ session('success') }}</div>
+@endif
+
 <!-- Page Hero -->
 <section class="tt-page-hero">
     <div class="tt-page-hero-bg" style="background-image: url('{{ asset('images/place-4.jpg') }}');"></div>

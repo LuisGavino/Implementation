@@ -104,12 +104,15 @@
 
 					<p class="text-muted small mb-3"><i class="fas fa-info-circle me-1"></i> Can't wait to start your vacation?</p>
 
-					<a href="{{ route('stripe') }}" class="btn-tt-accent w-100 text-center d-block">
-						<i class="fas fa-lock me-2"></i> Proceed to Pay
-					</a>
+					<form method="POST" action="{{ route('checkout.complete') }}">
+						@csrf
+						<button type="submit" class="btn-tt-accent w-100 text-center d-block">
+							<i class="fas fa-check me-2"></i> Complete Checkout
+						</button>
+					</form>
 
 					<div class="text-center mt-3">
-						<small class="text-muted"><i class="fas fa-shield-alt me-1"></i> Secure payments powered by Stripe</small>
+						<small class="text-muted">No payment details needed. You will not be charged.</small>
 					</div>
 				</div>
 			</div>

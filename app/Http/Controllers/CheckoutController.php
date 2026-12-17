@@ -12,6 +12,15 @@ class CheckoutController extends Controller
         return view('checkout');
     }
 
+    /**
+     * Finish checkout without collecting or charging any payment.
+     */
+    public function complete()
+    {
+        return redirect()->route('packages')
+            ->with('success', 'Checkout complete. No payment was taken.');
+    }
+
     public function checkout(Request $request)
     {
         $validated = $request->validate([
