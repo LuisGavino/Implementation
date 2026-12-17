@@ -41,6 +41,21 @@ class HomeController extends Controller
         $recentDestinations = $this->dashboardService->getRecentDestinations(5);
         $recentBlogs = $this->dashboardService->getRecentBlogs(5);
 
-        return view('home', compact('stats', 'recentDestinations', 'recentBlogs'));
+        $revenue = $this->dashboardService->getRevenueSummary();
+        $monthlyRevenue = $this->dashboardService->getMonthlyRevenue(12);
+        $bookingStatuses = $this->dashboardService->getBookingStatusCounts();
+        $topDestinations = $this->dashboardService->getTopDestinations(5);
+        $recentBookings = $this->dashboardService->getRecentBookings(5);
+
+        return view('home', compact(
+            'stats',
+            'recentDestinations',
+            'recentBlogs',
+            'revenue',
+            'monthlyRevenue',
+            'bookingStatuses',
+            'topDestinations',
+            'recentBookings',
+        ));
     }
 }

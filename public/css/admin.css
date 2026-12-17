@@ -871,3 +871,115 @@ trix-editor:focus {
     border-color: var(--admin-primary);
     box-shadow: 0 0 0 3px rgba(27, 110, 79, .12);
 }
+
+/* ============================================
+   DASHBOARD: REVENUE KPIs AND CHART
+   ============================================ */
+.admin-kpi {
+    height: 100%;
+    background: var(--admin-card);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    box-shadow: var(--admin-shadow);
+    padding: 1.25rem;
+}
+
+.admin-kpi small {
+    display: block;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--admin-text-muted);
+}
+
+.admin-kpi h3 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: .35rem 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-kpi span {
+    font-size: .78rem;
+    color: var(--admin-text-muted);
+}
+
+.admin-kpi-primary {
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
+    color: #fff;
+}
+
+.admin-kpi-primary small,
+.admin-kpi-primary span {
+    color: rgba(255, 255, 255, .85);
+}
+
+.admin-chart {
+    display: flex;
+    gap: 2px;
+    padding-top: 3rem;
+}
+
+.admin-chart-col {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+}
+
+.admin-chart-plot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 200px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-chart-bar {
+    width: 60%;
+    max-width: 32px;
+    background: var(--admin-primary);
+    border-radius: 4px 4px 0 0;
+}
+
+.admin-chart-col:hover .admin-chart-bar,
+.admin-chart-col:focus .admin-chart-bar {
+    background: var(--admin-primary-hover);
+}
+
+.admin-chart-col small {
+    font-size: .7rem;
+    color: var(--admin-text-muted);
+}
+
+.admin-chart-tip {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    background: var(--admin-secondary);
+    color: #fff;
+    border-radius: 6px;
+    padding: .35rem .6rem;
+    font-size: .75rem;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.admin-chart-col:first-child .admin-chart-tip {
+    left: 0;
+    transform: none;
+}
+
+.admin-chart-col:last-child .admin-chart-tip {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+.admin-chart-col:hover .admin-chart-tip,
+.admin-chart-col:focus .admin-chart-tip {
+    display: block;
+}

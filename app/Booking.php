@@ -14,6 +14,12 @@ class Booking extends Model
 
     public const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
 
+    /**
+     * Statuses whose total_price counts as revenue. Pending bookings are not
+     * yet earned and cancelled bookings never will be.
+     */
+    public const REVENUE_STATUSES = ['confirmed', 'completed'];
+
     protected $fillable = [
         'user_id',
         'destination_id',
@@ -61,6 +67,11 @@ class Booking extends Model
     public function scopeConfirmed($query)
     {
         return $query->where('status', 'confirmed');
+    }
+
+    public function scopeEarned($query)
+    {
+        return $query->whereIn('status', self::REVENUE_STATUSES);
     }
 
     public function scopeUpcoming($query)

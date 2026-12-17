@@ -17,9 +17,55 @@
     </div>
 </div>
 
+@php
+    $money = fn ($amount) => \App\Support\Currency::format($amount);
+    $peak = $monthlyRevenue->max('total');
+    $change = $revenue['last_month'] > 0
+        ? ($revenue['this_month'] - $revenue['last_month']) / $revenue['last_month'] * 100
+        : null;
+@endphp
+
+<!-- Revenue Row -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-kpi admin-kpi-primary">
+            <small>Total Revenue</small>
+            <h3 data-testid="total-revenue">{{ $money($revenue['total']) }}</h3>
+            <span>{{ number_format($revenue['paid_bookings']) }} confirmed or completed {{ Str::plural('booking', $revenue['paid_bookings']) }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-kpi">
+            <small>Revenue This Month</small>
+            <h3>{{ $money($revenue['this_month']) }}</h3>
+            <span>
+                @if($change !== null)
+                    {{ $change >= 0 ? '▲' : '▼' }} {{ number_format(abs($change), 1) }}% vs last month
+                @else
+                    No revenue last month
+                @endif
+            </span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-kpi">
+            <small>Pending Value</small>
+            <h3>{{ $money($revenue['pending']) }}</h3>
+            <span>Awaiting confirmation, not counted as revenue</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="admin-kpi">
+            <small>Average Booking Value</small>
+            <h3>{{ $money($revenue['average']) }}</h3>
+            <span>Per confirmed or completed booking</span>
+        </div>
+    </div>
+</div>
+
 <!-- Stats Row -->
-<div class="row g-3 mb-4">
-    <div class="col-lg-2 col-md-4 col-6">
+<div class="row g-3 mb-4 row-cols-2 row-cols-md-3 row-cols-xl-5">
+    <div class="col">
         <div class="admin-stat-card">
             <div class="admin-stat-icon green"><i class="fas fa-map-marked-alt"></i></div>
             <div class="admin-stat-info">
@@ -28,7 +74,7 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-2 col-md-4 col-6">
+    <div class="col">
         <div class="admin-stat-card">
             <div class="admin-stat-icon green"><i class="fas fa-folder"></i></div>
             <div class="admin-stat-info">
@@ -37,7 +83,7 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-2 col-md-4 col-6">
+    <div class="col">
         <div class="admin-stat-card">
             <div class="admin-stat-icon amber"><i class="fas fa-hashtag"></i></div>
             <div class="admin-stat-info">
@@ -46,7 +92,7 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-2 col-md-4 col-6">
+    <div class="col">
         <div class="admin-stat-card">
             <div class="admin-stat-icon blue"><i class="fas fa-newspaper"></i></div>
             <div class="admin-stat-info">
@@ -55,7 +101,7 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-2 col-md-4 col-6">
+    <div class="col">
         <div class="admin-stat-card">
             <div class="admin-stat-icon rose"><i class="fas fa-users"></i></div>
             <div class="admin-stat-info">
@@ -64,12 +110,124 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-2 col-md-4 col-6">
-        <div class="admin-stat-card">
-            <div class="admin-stat-icon cyan"><i class="fas fa-chart-line"></i></div>
-            <div class="admin-stat-info">
-                <h3>{{ date('j') }}</h3>
-                <small>Days This Month</small>
+</div>
+
+<!-- Revenue Chart and Booking Status -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="admin-card h-100">
+            <div class="admin-card-header">
+                <h5><i class="fas fa-chart-column"></i> Monthly Revenue (last 12 months)</h5>
+                <small class="text-muted">Peak month: {{ $money($peak) }}</small>
+            </div>
+            <div class="admin-card-body">
+                @if($peak > 0)
+                    <div class="admin-chart">
+                        @foreach($monthlyRevenue as $month)
+                            <div class="admin-chart-col" tabindex="0" aria-label="{{ $month['label'] }}: {{ $money($month['total']) }}">
+                                <span class="admin-chart-tip">{{ $month['label'] }}<br><strong>{{ $money($month['total']) }}</strong></span>
+                                <div class="admin-chart-plot">
+                                    <div class="admin-chart-bar" style="height: {{ round($month['total'] / $peak * 100, 2) }}%"></div>
+                                </div>
+                                <small>{{ Str::before($month['label'], ' ') }}</small>
+                            </div>
+                        @endforeach
+                    </div>
+                    <details class="mt-3">
+                        <summary class="text-muted small">View as table</summary>
+                        <table class="admin-table mt-2">
+                            <thead><tr><th>Month</th><th class="text-end">Revenue</th></tr></thead>
+                            <tbody>
+                                @foreach($monthlyRevenue as $month)
+                                    <tr><td>{{ $month['label'] }}</td><td class="text-end">{{ $money($month['total']) }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </details>
+                @else
+                    <div class="admin-empty">
+                        <i class="fas fa-chart-column"></i>
+                        <p>No revenue in the last 12 months</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="admin-card h-100">
+            <div class="admin-card-header">
+                <h5><i class="fas fa-suitcase-rolling"></i> Bookings by Status</h5>
+                <a href="{{ route('admin.bookings.index') }}" class="btn-admin-sm btn-admin-edit">Manage</a>
+            </div>
+            <div class="admin-card-body">
+                @foreach($bookingStatuses as $status => $count)
+                    <a href="{{ route('admin.bookings.index', ['status' => $status]) }}" class="admin-recent-item text-decoration-none text-reset">
+                        <h6>{{ ucfirst($status) }}</h6>
+                        <strong>{{ number_format($count) }}</strong>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Bookings and Top Destinations -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="admin-card h-100">
+            <div class="admin-card-header">
+                <h5><i class="fas fa-receipt"></i> Recent Bookings</h5>
+                <a href="{{ route('admin.bookings.index') }}" class="btn-admin-sm btn-admin-edit">View All</a>
+            </div>
+            <div class="admin-card-body p-0">
+                @if($recentBookings->isNotEmpty())
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr><th>Customer</th><th>Destination</th><th>Travel date</th><th>Status</th><th class="text-end">Total</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach($recentBookings as $booking)
+                                    <tr>
+                                        <td>{{ $booking->user->name ?? 'Deleted user' }}</td>
+                                        <td><a href="{{ route('bookings.show', $booking) }}">{{ Str::limit($booking->destination->title ?? 'Unavailable', 30) }}</a></td>
+                                        <td>{{ $booking->travel_date->format('M j, Y') }}</td>
+                                        <td>{{ ucfirst($booking->status) }}</td>
+                                        <td class="text-end">{{ $booking->formatted_total_price }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="admin-empty">
+                        <i class="fas fa-receipt"></i>
+                        <p>No bookings yet</p>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="admin-card h-100">
+            <div class="admin-card-header">
+                <h5><i class="fas fa-trophy"></i> Top Destinations by Revenue</h5>
+            </div>
+            <div class="admin-card-body">
+                @forelse($topDestinations as $row)
+                    <div class="admin-recent-item">
+                        <div>
+                            <h6>{{ Str::limit($row->destination->title ?? 'Unavailable', 28) }}</h6>
+                            <small>{{ $row->bookings_count }} {{ Str::plural('booking', $row->bookings_count) }}</small>
+                        </div>
+                        <strong>{{ $money($row->revenue) }}</strong>
+                    </div>
+                @empty
+                    <div class="admin-empty">
+                        <i class="fas fa-trophy"></i>
+                        <p>No revenue yet</p>
+                    </div>
+                @endforelse
             </div>
         </div>
     </div>
@@ -84,6 +242,9 @@
                 <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
             </div>
             <div class="admin-card-body d-grid gap-2">
+                <a href="{{ route('admin.bookings.index', ['status' => 'pending']) }}" class="admin-quick-btn">
+                    <i class="fas fa-clipboard-check text-success"></i> Review Pending Bookings
+                </a>
                 <a href="{{ route('destinations.create') }}" class="admin-quick-btn">
                     <i class="fas fa-plus text-primary"></i> Add New Destination
                 </a>
@@ -155,51 +316,6 @@
                         <i class="fas fa-pen-alt"></i>
                         <p>No blog posts yet</p>
                     </div>
-                @endif
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Activity Timeline -->
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="admin-card">
-            <div class="admin-card-header">
-                <h5><i class="fas fa-clock-rotate-left"></i> Recent Activity</h5>
-            </div>
-            <div class="admin-card-body">
-                @if(count($recentDestinations) > 0 || count($recentBlogs) > 0)
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        @foreach($recentDestinations->take(3) as $destination)
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="admin-activity-icon dest"><i class="fas fa-map-marker-alt"></i></div>
-                            <div>
-                                <h6 class="mb-0" style="font-size:.85rem">{{ $destination->title }}</h6>
-                                <small class="text-muted">Added {{ $destination->created_at->diffForHumans() }}</small>
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-                    <div class="col-md-6">
-                        @foreach($recentBlogs->take(3) as $blog)
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="admin-activity-icon blog"><i class="fas fa-pen-alt"></i></div>
-                            <div>
-                                <h6 class="mb-0" style="font-size:.85rem">{{ $blog->title }}</h6>
-                                <small class="text-muted">Published {{ $blog->created_at->diffForHumans() }}</small>
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-                </div>
-                @else
-                <div class="admin-empty">
-                    <i class="fas fa-inbox"></i>
-                    <h5>No recent activity</h5>
-                    <p>Start by creating your first destination or blog post!</p>
-                </div>
                 @endif
             </div>
         </div>
