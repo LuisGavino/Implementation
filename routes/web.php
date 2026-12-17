@@ -42,7 +42,6 @@ Route::get('/Bali', [WelcomeController::class, 'Bali'])->name('Bali');
 Route::get('/cart', [WelcomeController::class, 'cart'])->name('cart');
 Route::get('/checkout', [WelcomeController::class, 'checkout'])->name('checkout');
 Route::get('/Checkout', [CheckoutController::class, 'checkout'])->name('checkout.store');
-Route::post('/checkout/complete', [CheckoutController::class, 'complete'])->name('checkout.complete');
 
 Route::post('/contact', [ContactUsController::class, 'ContactUs'])
     ->name('contact.store');
@@ -117,6 +116,10 @@ Route::middleware(['auth', 'role:customer,admin'])->group(function () {
 
     Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])
         ->name('bookings.cancel');
+
+    // Checkout saves a booking, so it needs a logged-in user
+    Route::post('/checkout/complete', [CheckoutController::class, 'complete'])
+        ->name('checkout.complete');
 
     // Cart item removal (previously open to anonymous visitors)
     Route::delete('/cart/{id}/remove', [CartController::class, 'removeItem'])

@@ -53,10 +53,19 @@ class PublicPagesTest extends TestCase
             ->assertSee(route('checkout.complete'))
             ->assertDontSee(route('stripe'));
 
-        $this->followingRedirects()
+        $this->post(route('checkout.complete'))->assertRedirect('/login');
+        $this->assertDatabaseCount('bookings', 0);
+
+        $this->actingAs(\App\User::factory()->create())
+            ->followingRedirects()
             ->post(route('checkout.complete'))
             ->assertOk()
             ->assertSee('Checkout complete. No payment was taken.');
+
+        $this->assertDatabaseHas('bookings', ['status' => 'confirmed', 'guests' => 1]);
+
+        $revenue = app(\App\Services\DashboardService::class)->getRevenueSummary();
+        $this->assertEquals(Destinations::first()->price, $revenue['total']);
     }
 
     public function test_old_card_page_redirects_to_checkout(): void
